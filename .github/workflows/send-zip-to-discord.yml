@@ -46,12 +46,12 @@ jobs:
         if: steps.make_zip.outputs.small == 'true'
         env:
           WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_DBM }}
+          REPO_NAME: ${{ github.event.repository.name }}
+          COMMITS_JSON: ${{ toJson(github.event.commits) }}
         run: |
-          REPO_NAME='${{ github.event.repository.name }}'
-          COMMITS_JSON='${{ toJson(github.event.commits) }}'
           PAYLOAD=$(jq -n --arg repo "$REPO_NAME" --argjson commits "$COMMITS_JSON" '
             {content: ($repo + "\n" + (
-            [$commits[].message
+            [($commits // [])[].message
               | gsub("\r\n"; "\n")
               | gsub("\r"; "\n")
               | (split("\n") | map(select(. != "")) | join("\n"))
@@ -93,14 +93,14 @@ jobs:
         if: steps.make_zip.outputs.small != 'true'
         env:
           WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_DBM }}
+          REPO_NAME: ${{ github.event.repository.name }}
+          COMMITS_JSON: ${{ toJson(github.event.commits) }}
         run: |
-          REPO_NAME='${{ github.event.repository.name }}'
-          COMMITS_JSON='${{ toJson(github.event.commits) }}'
           REL_TAG="auto-${GITHUB_REF_NAME}-${GITHUB_SHA}"
           REL_URL="https://github.com/${GITHUB_REPOSITORY}/releases/tag/${REL_TAG}"
 
           PAYLOAD=$(jq -n --arg repo "$REPO_NAME" --argjson commits "$COMMITS_JSON" --arg url "$REL_URL" '
-            {content: ($repo + "\n" + ([$commits[].message
+            {content: ($repo + "\n" + ([($commits // [])[].message
               | gsub("\r\n"; "\n")
               | gsub("\r"; "\n")
               | (split("\n") | map(select(. != "")) | join("\n"))
