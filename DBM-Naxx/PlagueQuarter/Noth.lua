@@ -1,18 +1,19 @@
 local mod	= DBM:NewMod("Noth", "DBM-Naxx", 3)
 local L		= mod:GetLocalizedStrings()
 
-mod:SetRevision("20220629223621")
+mod:SetRevision("20261209000000")
 mod:SetCreatureID(15954)
 
 mod:RegisterCombat("combat_yell", L.Pull)
 
-mod:RegisterEvents(
-	"SPELL_CAST_SUCCESS 29213 54835 29212 29208",
-	"SPELL_AURA_APPLIED 29208 29209 29210 29211",
-	"CHAT_MSG_RAID_BOSS_EMOTE",
-	"UNIT_SPELLCAST_SUCCEEDED boss1"
+mod:RegisterEventsInCombat(
+	"SPELL_CAST_SUCCESS 29213 54835",
+	"SPELL_AURA_APPLIED 29208 29209 29210 29211"
 )
 
+-- Балкон в 1:15, 2:45, 4:15... (каждые 90 с), фаза 15 с, в начале — волна из трех чумных воинов.
+-- Проклятие в 0:20 и каждые 30 с, на балконе пропускается. Скачок (только 25) — через 26 с после
+-- возврата на землю и каждые 30 с.
 local warnTeleportNow	= mod:NewAnnounce("WarningTeleportNow", 3, 46573)
 local warnTeleportSoon	= mod:NewAnnounce("WarningTeleportSoon", 1, 46573)
 local warnCurse			= mod:NewSpellAnnounce(29213, 2)
@@ -21,173 +22,93 @@ local warnBlink			= mod:NewSpellAnnounce(29208, 3)
 
 local specWarnAdds		= mod:NewSpecialWarningAdds(29212, "-Healer", nil, nil, 1, 2)
 
-local timerTeleport		= mod:NewTimer(110, "TimerTeleport", 46573, nil, nil, 6)
-local timerTeleportBack	= mod:NewTimer(90, "TimerTeleportBack", 46573, nil, nil, 6)
-local timerCurseCD		= mod:NewCDTimer(25, 29213, nil, nil, nil, 5, nil, DBM_COMMON_L.CURSE_ICON)
-local timerAddsCD		= mod:NewAddsTimer(30, 29212, nil, "-Healer")
+local timerTeleport		= mod:NewTimer(75, "TimerTeleport", 46573, nil, nil, 6)
+local timerTeleportBack	= mod:NewTimer(15, "TimerTeleportBack", 46573, nil, nil, 6)
+local timerCurseCD		= mod:NewNextTimer(30, 29213, nil, nil, nil, 5, nil, DBM_COMMON_L.CURSE_ICON)
 local timerBlink		= mod:NewNextTimer(30, 29208)
+local enrageTimer		= mod:NewBerserkTimer(540)
 
-mod.vb.teleCount = 0
-mod.vb.addsCount = 0
-mod.vb.curseCount = 0
+local BALCONY_FIRST, BALCONY_PERIOD, BALCONY_DURATION = 75, 90, 15
+local CURSE_FIRST, CURSE_PERIOD = 20, 30
 
-function mod:Balcony()
-	self.vb.teleCount = self.vb.teleCount + 1
-	self.vb.addsCount = 0
-	timerBlink:Stop()
-	timerBlink:Start(96)
-	local timer
-	if self.vb.teleCount == 1 then
-		timer = 70
-		timerAddsCD:Start(5)--Always 5
-	elseif self.vb.teleCount == 2 then
-		timer = 70
-		timerAddsCD:Start(5)--Always 5
-	elseif self.vb.teleCount == 3 then
-		timer = 70
-		timerAddsCD:Start(5)--Always 5
-	else
-		timer = 70
+mod.vb.pullTime = 0
+
+-- ближайший момент ряда first + k * period, строго позже now
+local function nextInSeries(now, first, period)
+	if now < first then
+		return first
 	end
-	timerTeleportBack:Start(timer)
-	warnTeleportSoon:Schedule(timer - 20)
-	warnTeleportNow:Schedule(timer)
---	self:ScheduleMethod(timer, "BackInRoom")
+	return first + (math.floor((now - first) / period) + 1) * period
 end
 
--- function mod:BackInRoom(delay)
--- 	delay = delay or 0
--- 	self:SetStage(0)
--- 	local timer
--- 	if self.vb.phase == 1 then timer = 90 - delay
--- 	elseif self.vb.phase == 2 then timer = 110 - delay
--- 	elseif self.vb.phase == 3 then timer = 180 - delay
--- 	else return end
--- 	timerTeleport:Show(timer)
--- 	warnTeleportSoon:Schedule(timer - 20)
--- 	warnTeleportNow:Schedule(timer)
--- 	self:ScheduleMethod(timer, "Balcony")
--- end
+local function nextCurse(now)
+	local curse = nextInSeries(now, CURSE_FIRST, CURSE_PERIOD)
+	local balcony = now < BALCONY_FIRST and BALCONY_FIRST or BALCONY_FIRST + math.ceil((now - BALCONY_FIRST) / BALCONY_PERIOD) * BALCONY_PERIOD
+	if curse >= balcony and curse < balcony + BALCONY_DURATION then
+		curse = curse + CURSE_PERIOD
+	end
+	return curse
+end
+
+local function Ground(self)
+	self:SetStage(1)
+	warnTeleportNow:Show()
+	local now = GetTime() - self.vb.pullTime
+	local nextBalcony = nextInSeries(now, BALCONY_FIRST, BALCONY_PERIOD) - now
+	timerTeleport:Start(nextBalcony)
+	warnTeleportSoon:Schedule(nextBalcony - 10)
+	timerCurseCD:Start(nextCurse(now) - now)
+	if self:IsDifficulty("normal25") then
+		timerBlink:Start(26)
+		warnBlinkSoon:Schedule(21)
+	end
+end
+
+local function Balcony(self)
+	self:SetStage(2)
+	warnTeleportNow:Show()
+	specWarnAdds:Show()
+	specWarnAdds:Play("killmob")
+	timerCurseCD:Stop()
+	timerBlink:Stop()
+	warnBlinkSoon:Cancel()
+	timerTeleportBack:Start(BALCONY_DURATION)
+	warnTeleportSoon:Schedule(BALCONY_DURATION - 10)
+	self:Schedule(BALCONY_DURATION, Ground, self)
+	self:Schedule(BALCONY_PERIOD, Balcony, self)
+end
 
 function mod:OnCombatStart(delay)
 	self:SetStage(1)
-	self.vb.teleCount = 0
-	self.vb.addsCount = 0
-	self.vb.curseCount = 0
-	timerAddsCD:Start(7-delay)
-	timerCurseCD:Start(15-delay)
-	timerTeleport:Start(110-delay)
-	warnTeleportSoon:Schedule(90.8-delay)
-	timerBlink:Start(26-delay)
+	self.vb.pullTime = GetTime() - delay
+	timerCurseCD:Start(CURSE_FIRST - delay)
+	timerTeleport:Start(BALCONY_FIRST - delay)
+	warnTeleportSoon:Schedule(BALCONY_FIRST - 10 - delay)
+	enrageTimer:Start(-delay)
+	if self:IsDifficulty("normal25") then
+		timerBlink:Start(26 - delay)
+		warnBlinkSoon:Schedule(21 - delay)
+	end
+	self:Schedule(BALCONY_FIRST - delay, Balcony, self)
+end
 
-	timerTeleport:Schedule(180-delay)
-
-	timerTeleport:Schedule(360-delay)
-
-	self:ScheduleMethod(110-delay, "Balcony")
-	self:ScheduleMethod(290-delay, "Balcony")
-	self:ScheduleMethod(470-delay, "Balcony")
+function mod:OnCombatEnd()
+	self:Unschedule(Balcony)
+	self:Unschedule(Ground)
 end
 
 function mod:SPELL_CAST_SUCCESS(args)
-	if args:IsSpellID(29213, 54835) then	-- Curse of the Plaguebringer
-		self.vb.curseCount = self.vb.curseCount + 1
+	if args:IsSpellID(29213, 54835) and self:AntiSpam(5, 1) then	-- Curse of the Plaguebringer
 		warnCurse:Show()
-		if self.vb.curseCount ~= 4 then
-			timerCurseCD:Start()
-		else
-			timerCurseCD:Start(105)
-			self.vb.curseCount = 0
-		end
---	elseif args.spellId == 29212 then--Cripple that's always cast when he teleports away
-
---	elseif args.spellId == 29208 then
---		warnBlink:Show()
+		local now = GetTime() - self.vb.pullTime
+		timerCurseCD:Start(nextCurse(now + 5) - now)--+5: запас на расхождение с моментом пулла
 	end
 end
 
 function mod:SPELL_AURA_APPLIED(args)
-	if args:IsSpellID(29208, 29209, 29210, 29211) then -- Blink
+	if args:IsSpellID(29208, 29209, 29210, 29211) and self:AntiSpam(5, 2) then -- Blink
 		warnBlink:Show()
 		timerBlink:Start()
-		warnBlinkSoon:Schedule(26)
-	end
-end
-
-function mod:CHAT_MSG_RAID_BOSS_EMOTE(msg)
-	if msg == L.Adds or msg:find(L.Adds) then
-		self:SendSync("Adds")--Syncing to help unlocalized clients
-	elseif msg == L.AddsTwo or msg:find(L.AddsTwo) then
-		self:SendSync("AddsTwo")--Syncing to help unlocalized clients
-	end
-end
-
-function mod:UNIT_SPELLCAST_SUCCEEDED(_, spellName)
-	if spellName == GetSpellInfo(29231) then--Teleport Return
-		self.vb.addsCount = 0
-		self.vb.curseCount = 0
-		timerAddsCD:Stop()
-		local timer
-		if self.vb.teleCount == 1 then
-			timer = 109
-			timerAddsCD:Start(10)
-		elseif self.vb.teleCount == 2 then
-			timer = 173
-			timerAddsCD:Start(17)
-		elseif self.vb.teleCount == 3 then
-			timer = 93
-		else
-			timer = 35
-		end
-		timerTeleport:Start(timer)
-		warnTeleportSoon:Schedule(timer - 20)
-		warnTeleportNow:Show()
-		if self.vb.teleCount == 4 then--11-12 except after 4th return it's 17
-			timerCurseCD:Start(17)--verify consistency though
-		else
-			timerCurseCD:Start(11)
-		end
-		self:ScheduleMethod(timer, "Balcony")
-	end
-end
-
-function mod:OnSync(msg)
-	if not self:IsInCombat() then return end
-	if msg == "Adds" then--Boss Grounded
-		self.vb.addsCount = self.vb.addsCount + 1
-		specWarnAdds:Show()
-		specWarnAdds:Play("killmob")
-		if self.vb.teleCount < 4 then
-			if self.vb.teleCount == 0 and self.vb.addsCount < 3 then--3 waves 30 seconds apart
-				timerAddsCD:Start(30)
-			elseif self.vb.teleCount == 1 then--3 waves 34 then 47 seconds apart
-				if self.vb.addsCount == 1 then
-					timerAddsCD:Start(33.9)
-				elseif self.vb.addsCount == 1 then
-					timerAddsCD:Start(47.3)
-				end
-			elseif self.vb.teleCount == 2 then--30, 32, 32, 30
-				if self.vb.addsCount == 1 or self.vb.addsCount == 4 then
-					timerAddsCD:Start(30)
-				elseif self.vb.addsCount == 2 or self.vb.addsCount == 3 then
-					timerAddsCD:Start(32)
-				end
-			end
-		end
-	elseif msg == "AddsTwo" then--Boss away
-		self.vb.addsCount = self.vb.addsCount + 1
-		specWarnAdds:Show()
-		specWarnAdds:Play("killmob")
-		--He won't do anymore adds when teleported way on 4th and later teleport
-		--He'll never do more than 2 waves
-		if self.vb.teleCount < 4 and self.vb.addsCount == 1 then
-			if self.vb.teleCount == 3 then
-				timerAddsCD:Start(60)--2 big waves, 60 seconds apart
-			elseif self.vb.teleCount == 2 then--2 medium waves 46 seconds apart
-				timerAddsCD:Start(46)
-			else--2 smaller waves 30 seconds apart
-				timerAddsCD:Start(30)
-			end
-		end
+		warnBlinkSoon:Schedule(25)
 	end
 end

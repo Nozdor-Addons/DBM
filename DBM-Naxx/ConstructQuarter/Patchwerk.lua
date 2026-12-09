@@ -1,7 +1,7 @@
 local mod	= DBM:NewMod("Patchwerk", "DBM-Naxx", 2)
 local L		= mod:GetLocalizedStrings()
 
-mod:SetRevision("20190417005949")
+mod:SetRevision("20261209000000")
 mod:SetCreatureID(16028)
 
 mod:RegisterCombat("combat_yell", L.yell1, L.yell2)
@@ -11,9 +11,8 @@ mod:RegisterEventsInCombat(
 	"SPELL_MISSED 28308 59192"
 )
 
-local myRealm = select(4, DBM:GetMyPlayerInfo()) == 1
-
-local enrageTimer	= mod:NewBerserkTimer(myRealm and 480 or 360)
+-- Берсерк 6 мин, бешенство на 5%
+local enrageTimer	= mod:NewBerserkTimer(360)
 --local timerAchieve	= mod:NewAchievementTimer(180, 1857)
 
 mod:AddBoolOption("WarningHateful", false, "announce", nil, nil, nil, 28308)

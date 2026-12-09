@@ -1,10 +1,10 @@
 local mod	= DBM:NewMod("Kel'Thuzad", "DBM-Naxx", 5)
 local L		= mod:GetLocalizedStrings()
 
-mod:SetRevision("20220629223621")
+mod:SetRevision("20261209000000")
 mod:SetCreatureID(15990)
 mod:SetModelID("creature/lich/lich.m2")
-mod:SetMinCombatTime(60)
+mod:SetMinCombatTime(30)
 mod:SetUsedIcons(1, 2, 3, 4, 5, 6, 7, 8)
 
 mod:RegisterCombat("combat_yell", L.Yell)
@@ -13,8 +13,14 @@ mod:RegisterEventsInCombat(
 	"SPELL_AURA_APPLIED 27808 27819 28410",
 	"SPELL_AURA_REMOVED 28410",
 	"SPELL_CAST_SUCCESS 27810 27819 27808 28410",
-	"UNIT_HEALTH boss1"
+	"CHAT_MSG_RAID_BOSS_EMOTE",
+	"UNIT_HEALTH"
 )
+
+-- Вступление: волны в 0:05, 0:17 и 0:29, Кел'Тузад вступает после смерти последней волны или в 0:45.
+-- Фаза 2: расщелина через 15 с и каждые 25 с (взрыв через 3 с), Ледяной взрыв через 45 с и каждые 45 с
+-- (не ближе 5 с к взрыву расщелины), Взрыв маны каждые 30 с, Цепи (25) через 90 с и каждые 90 с.
+-- На 45% — стражи Ледяной Короны.
 
 local warnAddsSoon			= mod:NewAnnounce("warnAddsSoon", 1, "Interface\\Icons\\INV_Misc_MonsterSpiderCarapace_01")
 local warnPhase2			= mod:NewPhaseAnnounce(2, 3)
@@ -36,11 +42,13 @@ local yellFissure			= mod:NewYellMe(27810)
 local blastTimer			= mod:NewBuffActiveTimer(4, 27808, nil, nil, nil, 5, nil, DBM_COMMON_L.HEALER_ICON)
 local timerManaBomb			= mod:NewCDTimer(30, 27819, nil, nil, nil, 3)--20-50
 local timerFrostBlast		= mod:NewCDTimer(45, 27808, nil, nil, nil, 3, nil, DBM_COMMON_L.DEADLY_ICON)--40-46 (retail 40.1)
-local timerFissure			= mod:NewTargetTimer(5, 27810, nil, nil, 2, 3)
+local timerFissure			= mod:NewTargetTimer(3, 27810, nil, nil, 2, 3)
 local timerFissureCD  		= mod:NewCDTimer(25, 27810)
 local timerMC				= mod:NewBuffActiveTimer(20, 28410, nil, nil, nil, 3)
 local timerMCCD				= mod:NewCDTimer(90, 28410, nil, nil, nil, 3)--actually 60 second cdish but its easier to do it this way for the first one.
-local timerPhase2			= mod:NewTimer(227, "TimerPhase2", nil, nil, nil, 6)
+local timerPhase2			= mod:NewTimer(45, "TimerPhase2", nil, nil, nil, 6)
+local timerIntroWave		= mod:NewTimer(12, "TimerIntroWave", 5502, nil, nil, 1)
+local enrageTimer			= mod:NewBerserkTimer(900)
 
 mod:AddSetIconOption("SetIconOnMC", 28410, true, false, {1, 2, 3})
 mod:AddSetIconOption("SetIconOnManaBomb", 27819, false, false, {8})
@@ -148,12 +156,19 @@ local function StartPhase2(self)
 		self:SetStage(2)
 		warnPhase2:Show()
 		warnPhase2:Play("ptwo")
+		self:Unschedule(StartPhase2)
+		specwarnP2Soon:Cancel()
+		timerPhase2:Stop()
+		timerIntroWave:Stop()
+		timerFissureCD:Start(15)
+		timerManaBomb:Start(30)
+		timerFrostBlast:Start(45)
 		if self:IsDifficulty("normal25") then
-			timerMCCD:Start(61)
-			warnMindControlSoon:Schedule(56)
+			timerMCCD:Start(90)
+			warnMindControlSoon:Schedule(85)
 			if self.Options.EqUneqWeaponsKT and self:IsDps() then
-				self:Schedule(60, UnWKT, self)
-				self:Schedule(60.5, UnWKT, self)
+				self:Schedule(89, UnWKT, self)
+				self:Schedule(89.5, UnWKT, self)
 			end
 		end
 		if self.Options.RangeFrame then
@@ -168,9 +183,20 @@ function mod:OnCombatStart(delay)
 	table.wipe(frostBlastTargets)
 	self.vb.warnedAdds = false
 	self.vb.MCIcon = 1
-	specwarnP2Soon:Schedule(217-delay)
-	timerPhase2:Start()
-	self:Schedule(226, StartPhase2, self)
+	specwarnP2Soon:Schedule(35 - delay)
+	timerPhase2:Start(45 - delay)
+	timerIntroWave:Start(5 - delay)
+	timerIntroWave:Schedule(5 - delay, 12)
+	timerIntroWave:Schedule(17 - delay, 12)
+	enrageTimer:Start(-delay)
+	self:Schedule(45 - delay, StartPhase2, self)
+end
+
+-- «Кел'Тузад вступает в бой!» — раньше 0:45, если волны перебиты
+function mod:CHAT_MSG_RAID_BOSS_EMOTE(msg)
+	if msg == L.EmotePhase2 or msg:find(L.EmotePhase2) then
+		StartPhase2(self)
+	end
 end
 
 function mod:OnCombatEnd()
@@ -234,7 +260,8 @@ function mod:SPELL_AURA_APPLIED(args)
 		if self:AntiSpam() then
 			timerMC:Start()
 			timerMCCD:Start()
-			warnMindControlSoon:Schedule(60)
+			warnMindControlSoon:Cancel()
+			warnMindControlSoon:Schedule(85)
 		end
 		if self.Options.SetIconOnMC then
 			self:SetIcon(args.destName, self.vb.MCIcon)
@@ -247,8 +274,8 @@ function mod:SPELL_AURA_APPLIED(args)
 			self:Schedule(1.0, AnnounceChainsTargets, self)
 		end
 		if self.Options.EqUneqWeaponsKT and self:IsDps() then
-			self:Schedule(58.0, UnWKT, self)
-			self:Schedule(58.5, UnWKT, self)
+			self:Schedule(88.0, UnWKT, self)
+			self:Schedule(88.5, UnWKT, self)
 		end
 	end
 end

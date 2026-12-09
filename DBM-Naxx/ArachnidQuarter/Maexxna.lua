@@ -1,7 +1,7 @@
 local mod	= DBM:NewMod("Maexxna", "DBM-Naxx", 1)
 local L		= mod:GetLocalizedStrings()
 
-mod:SetRevision("20220627034419")
+mod:SetRevision("20261209000000")
 mod:SetCreatureID(15952)
 mod:RegisterCombat("combat")
 
@@ -21,7 +21,8 @@ local specWarnWebWrap	= mod:NewSpecialWarningSwitch(28622, "RangedDps", nil, nil
 local yellWebWrap		= mod:NewYellMe(28622)
 
 local timerWebSpray		= mod:NewNextTimer(sprayCD, 29484, nil, nil, nil, 2)
-local timerWebWrap		= mod:NewNextTimer(39.6, 28622, nil, "RangedDps|Healer", nil, 3)
+-- Коконы в 0:25 и каждые 45 с (1 в 10-ке, 2 в 25-ке), оглушение коконов через 2 с
+local timerWebWrap		= mod:NewNextTimer(45, 28622, nil, "RangedDps|Healer", nil, 3)
 local timerSpider		= mod:NewTimer(30, "TimerSpider", 17332, nil, nil, 1)
 
 local function Spiderlings(self)
@@ -47,7 +48,7 @@ function mod:OnCombatStart(delay)
 	timerWebSpray:Start(first)
 	self:Schedule(first, SprayLoop, self)
 
-	timerWebWrap:Start(20.1 - delay)
+	timerWebWrap:Start(27 - delay)
 
 	warnSpidersSoon:Schedule(25 - delay)
 	warnSpidersNow:Schedule(30 - delay)
@@ -66,12 +67,14 @@ end
 function mod:SPELL_AURA_APPLIED(args)
 	if args.spellId == 28622 then -- Web Wrap
 		warnWebWrap:CombinedShow(0.5, args.destName)
+		if self:AntiSpam(3, 2) then
+			timerWebWrap:Start()
+		end
 		if args.destName == UnitName("player") then
 			yellWebWrap:Yell()
 		elseif not DBM:UnitDebuff("player", args.spellName) and self:AntiSpam(3, 1) then
 			specWarnWebWrap:Show()
 			specWarnWebWrap:Play("targetchange")
-			timerWebWrap:Start()
 		end
 	end
 end

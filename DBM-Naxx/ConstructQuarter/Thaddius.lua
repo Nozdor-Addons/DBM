@@ -2,7 +2,7 @@
 local mod	= DBM:NewMod("Thaddius", "DBM-Naxx", 2)
 local L		= mod:GetLocalizedStrings()
 
-mod:SetRevision("20220627034419")
+mod:SetRevision("20261209000000")
 mod:SetCreatureID(15928)
 
 mod:RegisterCombat("combat_yell", L.Yell)
@@ -10,8 +10,13 @@ mod:RegisterCombat("combat_yell", L.Yell)
 mod:RegisterEventsInCombat(
 	"SPELL_CAST_START 28089",
 	"CHAT_MSG_RAID_BOSS_EMOTE",
-	"UNIT_AURA player"
+	"UNIT_AURA player",
+	"UNIT_DIED"
 )
+
+-- Фойгена и Сталагга убивать с разницей не больше 5 с, иначе погибший встает.
+-- Перегрузка катушек через 6,25 с после смерти обоих, Таддиус вступает в бой еще через 1,75 с;
+-- первая полярность через 10 с после этого, дальше каждые 30 с, берсерк 6 мин.
 
 local warnShiftSoon			= mod:NewPreWarnAnnounce(28089, 5, 3)
 local warnShiftCasting		= mod:NewCastAnnounce(28089, 4)
@@ -20,7 +25,9 @@ local warnChargeNotChanged	= mod:NewSpecialWarning("WarningChargeNotChanged", fa
 --local warnThrow				= mod:NewSpellAnnounce(28338, 2)
 local warnThrowSoon			= mod:NewSoonAnnounce(28338, 1)
 
-local enrageTimer			= mod:NewBerserkTimer(365)
+local enrageTimer			= mod:NewBerserkTimer(360)
+local timerMinionRevive		= mod:NewTimer(5, "TimerMinionRevive", 28089, nil, nil, 1)
+local timerActivate			= mod:NewTimer(8, "TimerActivate", 28089, nil, nil, 6)
 local timerNextShift		= mod:NewNextTimer(30, 28089, nil, nil, nil, 2, nil, DBM_COMMON_L.DEADLY_ICON)
 local timerShiftCast		= mod:NewCastTimer(3, 28089, nil, nil, nil, 2)
 local timerThrow			= mod:NewNextTimer(20.6, 28338, nil, nil, nil, 5, nil, DBM_COMMON_L.TANK_ICON)
@@ -37,6 +44,7 @@ mod:SetBossHealthInfo(
 
 local currentCharge
 local down = 0
+local minionDeadAt = {}
 
 local function TankThrow(self)
 	if not self:IsInCombat() or self.vb.phase == 2 then
@@ -52,6 +60,7 @@ function mod:OnCombatStart(delay)
 	self:SetStage(1)
 	currentCharge = nil
 	down = 0
+	table.wipe(minionDeadAt)
 	self:Schedule(20.6 - delay, TankThrow, self)
 	timerThrow:Start(-delay)
 	warnThrowSoon:Schedule(17.6 - delay)
@@ -114,12 +123,31 @@ end
 function mod:CHAT_MSG_RAID_BOSS_EMOTE(msg)
 	if msg:match(L.Emote) or msg:match(L.Emote2) or msg:find(L.Emote) or msg:find(L.Emote2) or msg == L.Emote or msg == L.Emote2 then
 		down = down + 1
-		if down >= 2 then
+		if down == 2 then
 			self:Unschedule(TankThrow)
 			timerThrow:Cancel()
 			warnThrowSoon:Cancel()
 			DBM.BossHealth:Hide()
-			enrageTimer:Start()
+			timerMinionRevive:Stop()
+			timerActivate:Update(6.25, 8)
+			enrageTimer:Start(361.75)
+			timerNextShift:Start(11.75)
+			warnShiftSoon:Schedule(6.75)
+		end
+	end
+end
+
+function mod:UNIT_DIED(args)
+	local cid = self:GetCIDFromGUID(args.destGUID)
+	if cid == 15929 or cid == 15930 then -- Stalagg, Feugen
+		local now = GetTime()
+		local other = minionDeadAt[cid == 15929 and 15930 or 15929]
+		minionDeadAt[cid] = now
+		if other and now - other <= 5.5 then
+			timerMinionRevive:Stop()
+			timerActivate:Start()
+		else
+			timerMinionRevive:Start()
 		end
 	end
 end

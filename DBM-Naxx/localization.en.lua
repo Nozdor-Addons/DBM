@@ -28,12 +28,21 @@ L:SetGeneralLocalization({
 	name = "Grand Widow Faerlina"
 })
 
+L:SetTimerLocalization({
+	TimerWorshipper	= "Worshipper"
+})
+
 L:SetWarningLocalization({
-	WarningEmbraceExpire	= "Widow's Embrace ends in 5 seconds"
+	WarningEmbraceExpire	= "Widow's Embrace ends in 5 seconds",
+	WarningWorshipper	= "Worshipper! Kill before Frenzy",
+	WarningEnrageCancelled	= "Frenzy cancelled"
 })
 
 L:SetOptionLocalization({
-	WarningEmbraceExpire	= "Show pre-warning for $spell:28732 fade"
+	WarningEmbraceExpire	= "Show pre-warning for $spell:28732 fade",
+	WarningWorshipper	= "Show warning when the Worshipper spawns (8 seconds before Frenzy)",
+	WarningEnrageCancelled	= "Show warning when the Worshipper death cancels Frenzy",
+	TimerWorshipper	= "Show timer for Worshipper spawn"
 })
 
 L:SetMiscLocalization({
@@ -79,7 +88,7 @@ L:SetGeneralLocalization({
 
 L:SetWarningLocalization({
 	WarningTeleportNow	= "Teleported",
-	WarningTeleportSoon	= "Teleport in 20 seconds"
+	WarningTeleportSoon	= "Teleport in 10 seconds"
 })
 
 L:SetTimerLocalization({
@@ -137,18 +146,23 @@ L:SetGeneralLocalization({
 	name = "Loatheb"
 })
 
+L:SetTimerLocalization({
+	TimerHealWindow	= "Healing window"
+})
+
 L:SetWarningLocalization({
 	WarningHealSoon	= "Healing possible in 3 seconds",
 	WarningHealNow	= "Heal now"
 })
 
 L:SetOptionLocalization({
-	WarningHealSoon		= "Show pre-warning for 3-second healing window",
-	WarningHealNow		= "Show warning for 3-second healing window",
+	WarningHealSoon		= "Show pre-warning for 4-second healing window",
+	WarningHealNow		= "Show warning for 4-second healing window",
 	SporeDamageAlert	= "Send whisper to and announce to raid players who damage spores\n(requires announce to be enabled and leader/promoted status)",
 	CorruptedSorting	= "Set infoframe sorting behaviour for $spell:55593",
 	Alphabetical		= "Sort in alphabetical order",
-	Duration			= "Sort by duration"
+	Duration			= "Sort by duration",
+	TimerHealWindow	= "Show timer for 4-second healing window"
 })
 
 -----------------
@@ -188,6 +202,10 @@ L:SetGeneralLocalization({
 	name = "Gluth"
 })
 
+L:SetMiscLocalization({
+	DecimateSoon	= "prepares to decimate all nearby flesh"
+})
+
 ----------------
 --  Thaddius  --
 ----------------
@@ -195,6 +213,11 @@ L = DBM:GetModLocalization("Thaddius")
 
 L:SetGeneralLocalization({
 	name = "Thaddius"
+})
+
+L:SetTimerLocalization({
+	TimerMinionRevive	= "Minion revives",
+	TimerActivate	= "Thaddius engages"
 })
 
 L:SetWarningLocalization({
@@ -208,7 +231,9 @@ L:SetOptionLocalization({
 	ArrowsEnabled			= "Show arrows during $spell:28089",
 	TwoCamp					= "Show arrows (normal \"2 camp\" run through strategy)",
 	ArrowsRightLeft			= "Show left/right arrows for the \"4 camp\" strategy (show left arrow if polarity changed, right if not)",
-	ArrowsInverse			= "Inverse \"4 camp\" strategy (show right arrow if polarity changed, left if not)"
+	ArrowsInverse			= "Inverse \"4 camp\" strategy (show right arrow if polarity changed, left if not)",
+	TimerMinionRevive	= "Show 5-second timer before the dead minion revives",
+	TimerActivate	= "Show timer for Thaddius engage"
 })
 
 L:SetMiscLocalization({
@@ -259,12 +284,15 @@ L:SetWarningLocalization({
 	WarningWaveSpawned	= "Wave %d: %s spawned",
 	WarningRiderDown	= "Rider down",
 	WarningKnightDown	= "Knight down",
-	WarningPhase2		= "Phase 2"
+	WarningPhase2		= "Phase 2",
+	WarningTeleport	= "Gothik teleports to the other side",
+	WarningGateOpen	= "30%: central gate opens"
 })
 
 L:SetTimerLocalization({
 	TimerWave	= "Wave %d",
-	TimerPhase2	= "Phase 2"
+	TimerPhase2	= "Phase 2",
+	TimerTeleport	= "Gothik teleport"
 })
 
 L:SetOptionLocalization({
@@ -273,7 +301,10 @@ L:SetOptionLocalization({
 	WarningWaveSoon		= "Show pre-warning for wave",
 	WarningWaveSpawned	= "Show warning for wave spawned",
 	WarningRiderDown	= "Show warning when an Unrelenting Rider dies",
-	WarningKnightDown	= "Show warning when an Unrelenting Death Knight dies"
+	WarningKnightDown	= "Show warning when an Unrelenting Death Knight dies",
+	WarningTeleport	= "Show warning when Gothik teleports between sides",
+	WarningGateOpen	= "Show warning when the central gate opens at 30%",
+	TimerTeleport	= "Show timer for Gothik teleport"
 })
 
 L:SetMiscLocalization({
@@ -343,7 +374,9 @@ L:SetOptionLocalization({
 })
 
 L:SetMiscLocalization({
-	EmoteBreath			= "%s takes a deep breath."
+	EmoteBreath			= "%s takes a deep breath.",
+	EmoteAir	= "lifts off into the air",
+	EmoteGround	= "resumes his attacks"
 })
 
 ------------------
@@ -361,7 +394,8 @@ L:SetWarningLocalization({
 })
 
 L:SetTimerLocalization({
-	TimerPhase2	= "Phase 2"
+	TimerPhase2	= "Phase 2",
+	TimerIntroWave	= "Wave"
 })
 
 L:SetOptionLocalization({
@@ -369,7 +403,8 @@ L:SetOptionLocalization({
 	specwarnP2Soon		= "Show special warning 10 seconds before Kel'Thuzad engages",
 	warnAddsSoon		= "Show pre-warning for Guardians of Icecrown",
 	EqUneqWeaponsKT		= "Automatically unequip and equip weapons before and after $spell:28410. Requires equipment set named \"pve\"",
-	EqUneqWeaponsKT2	= "Automatically unequip and equip weapons when $spell:28410 is cast on YOU"
+	EqUneqWeaponsKT2	= "Automatically unequip and equip weapons when $spell:28410 is cast on YOU",
+	TimerIntroWave	= "Show timer for intro waves"
 })
 
 L:SetMiscLocalization({
@@ -377,5 +412,6 @@ L:SetMiscLocalization({
 --	YellMC1		= "Your soul is bound to me, now!",
 --	YellMC2		= "There will be no escape!",
 	setMissing	= "ATTENTION! DBM automatic weapon unequipping/equipping will not work until you create a equipment set named pve",
-	EqUneqLineDescription	= "Automatic Equip/Unequip"
+	EqUneqLineDescription	= "Automatic Equip/Unequip",
+	EmotePhase2	= "strikes!"
 })
