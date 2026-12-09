@@ -30,12 +30,21 @@ L:SetGeneralLocalization({
 	name = "Великая вдова Фарлина"
 })
 
+L:SetTimerLocalization({
+	TimerWorshipper	= "Служитель"
+})
+
 L:SetWarningLocalization({
-	WarningEmbraceExpire	= "Объятие Вдовы через 5 секунд"
+	WarningEmbraceExpire	= "Объятие Вдовы через 5 секунд",
+	WarningWorshipper	= "Служитель! Убейте до исступления",
+	WarningEnrageCancelled	= "Исступление отменено"
 })
 
 L:SetOptionLocalization({
-	WarningEmbraceExpire	= "Предупреждение, когда Объятие Вдовы исчезает"
+	WarningEmbraceExpire	= "Предупреждение, когда Объятие Вдовы исчезает",
+	WarningWorshipper	= "Предупреждение о появлении служителя (за 8 секунд до исступления)",
+	WarningEnrageCancelled	= "Предупреждение, когда смерть служителя отменила исступление",
+	TimerWorshipper	= "Отсчет времени до появления служителя"
 })
 
 ---------------
@@ -77,7 +86,7 @@ L:SetGeneralLocalization({
 
 L:SetWarningLocalization({
 	WarningTeleportNow	= "Телепортация",
-	WarningTeleportSoon	= "Телепортация через 20 секунд"
+	WarningTeleportSoon	= "Телепортация через 10 секунд"
 })
 
 L:SetTimerLocalization({
@@ -135,18 +144,23 @@ L:SetGeneralLocalization({
 	name = "Лотхиб"
 })
 
+L:SetTimerLocalization({
+	TimerHealWindow	= "Окно исцеления"
+})
+
 L:SetWarningLocalization({
 	WarningHealSoon	= "Можно исцелять через 3 секунды",
 	WarningHealNow	= "Исцеляйте сейчас"
 })
 
 L:SetOptionLocalization({
-	WarningHealSoon		= "Предупреждать заранее перед 3-х секундным окном исцеления",
-	WarningHealNow		= "Предупреждение для 3-х секундного окна исцеления",
+	WarningHealSoon		= "Предупреждать заранее перед 4-секундным окном исцеления",
+	WarningHealNow		= "Предупреждение для 4-секундного окна исцеления",
 	SporeDamageAlert	= "Сообщать шепотом и объявлять в рейд игроков, наносящих урон спорам\n(требуются права лидера или помощника)",
 	CorruptedSorting	= "Set infoframe sorting behaviour for $spell:55593", -- translation missing
 	Alphabetical		= "Sort in alphabetical order", -- translation missing
-	Duration			= "Sort by duration" -- translation missing
+	Duration			= "Sort by duration", -- translation missing
+	TimerHealWindow	= "Отсчет 4-секундного окна исцеления"
 })
 
 -----------------
@@ -186,6 +200,10 @@ L:SetGeneralLocalization({
 	name = "Глут"
 })
 
+L:SetMiscLocalization({
+	DecimateSoon	= "готовится истребить всю плоть"
+})
+
 ----------------
 --  Thaddius  --
 ----------------
@@ -193,6 +211,11 @@ L = DBM:GetModLocalization("Thaddius")
 
 L:SetGeneralLocalization({
 	name = "Таддиус"
+})
+
+L:SetTimerLocalization({
+	TimerMinionRevive	= "Воскрешение прислужника",
+	TimerActivate	= "Таддиус вступает в бой"
 })
 
 L:SetWarningLocalization({
@@ -205,7 +228,9 @@ L:SetOptionLocalization({
 	WarningChargeNotChanged	= "Предупреждение, когда ваша полярность не изменена",
 	ArrowsEnabled			= "Отображать стрелки (обычная \"2-сторонняя\" стратегия)",
 	ArrowsRightLeft			= "Стрелки влево/вправо для \"4-сторонней\" стратегии",
-	ArrowsInverse			= "Обратная \"4-сторонняя\" стратегия (вправо, если полярность изменена, влево, если нет)"
+	ArrowsInverse			= "Обратная \"4-сторонняя\" стратегия (вправо, если полярность изменена, влево, если нет)",
+	TimerMinionRevive	= "Отсчет 5 секунд до воскрешения погибшего прислужника",
+	TimerActivate	= "Отсчет времени до вступления Таддиуса в бой"
 })
 
 L:SetMiscLocalization({
@@ -256,12 +281,15 @@ L:SetWarningLocalization({
 	WarningWaveSpawned	= "Волна %d: %s призван",
 	WarningRiderDown	= "Всадник мертв",
 	WarningKnightDown	= "Рыцарь мертв",
-	WarningPhase2		= "Фаза 2"
+	WarningPhase2		= "Фаза 2",
+	WarningTeleport	= "Готик переносится на другую половину",
+	WarningGateOpen	= "30%: центральные ворота открыты"
 })
 
 L:SetTimerLocalization({
 	TimerWave	= "Волна %d",
-	TimerPhase2	= "Фаза 2"
+	TimerPhase2	= "Фаза 2",
+	TimerTeleport	= "Перенос Готика"
 })
 
 L:SetOptionLocalization({
@@ -270,7 +298,10 @@ L:SetOptionLocalization({
 	WarningWaveSoon		= "Предупреждать перед следующей волной",
 	WarningWaveSpawned	= "Предупреждение для волны призыва",
 	WarningRiderDown	= "Предупреждение, когда всадник мертв",
-	WarningKnightDown	= "Предупреждение, когда рыцарь мертв"
+	WarningKnightDown	= "Предупреждение, когда рыцарь мертв",
+	WarningTeleport	= "Предупреждение о переносе Готика между половинами",
+	WarningGateOpen	= "Предупреждение об открытии центральных ворот на 30%",
+	TimerTeleport	= "Отсчет времени до переноса Готика"
 })
 
 L:SetMiscLocalization({
@@ -344,7 +375,9 @@ L:SetOptionLocalization({
 })
 
 L:SetMiscLocalization({
-	EmoteBreath			= "%s глубоко вдыхает."
+	EmoteBreath			= "%s глубоко вдыхает.",
+	EmoteAir	= "взмывает в воздух",
+	EmoteGround	= "возобновляет свою атаку"
 })
 
 ------------------
@@ -362,7 +395,8 @@ L:SetWarningLocalization({
 })
 
 L:SetTimerLocalization({
-	TimerPhase2	= "Фаза 2"
+	TimerPhase2	= "Фаза 2",
+	TimerIntroWave	= "Волна"
 })
 
 L:SetOptionLocalization({
@@ -370,7 +404,8 @@ L:SetOptionLocalization({
 	specwarnP2Soon		= "Спец-предупреждение за 10 секунд до вступления Кел'Тузада в бой",
 	warnAddsSoon		= "Предупреждать заранее о Стражах Ледяной Короны",
 	EqUneqWeaponsKT		= "Снимать/надевать оружия перед/после контроля по таймеру. Для надевания создайте компл. экип. \"pve\". Для снятия не нужен.",
-	EqUneqWeaponsKT2	= "Снимать/надевать оружия когда контроль кастуется в вас."
+	EqUneqWeaponsKT2	= "Снимать/надевать оружия когда контроль кастуется в вас.",
+	TimerIntroWave	= "Отсчет времени до волны вступления"
 })
 
 L:SetMiscLocalization({
@@ -378,5 +413,6 @@ L:SetMiscLocalization({
 --	YellMC1		= "Теперь твоя душа связана с моей!",
 --	YellMC2		= "Тебе не уйти!",
 	setMissing	= "ВНИМАНИЕ! DBM: автоматическое снимание/надевание оружия не будет работать пока вы не создадите набор экипировки pve",
-	EqUneqLineDescription	= "Автоматическое оснащение/снятие оборудования"
+	EqUneqLineDescription	= "Автоматическое оснащение/снятие оборудования",
+	EmotePhase2	= "вступает в бой"
 })

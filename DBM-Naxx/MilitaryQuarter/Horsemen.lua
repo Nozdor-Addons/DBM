@@ -1,7 +1,7 @@
 local mod	= DBM:NewMod("Horsemen", "DBM-Naxx", 4)
 local L		= mod:GetLocalizedStrings()
 
-mod:SetRevision("20220629223621")
+mod:SetRevision("20261209000000")
 mod:SetCreatureID(16063, 16064, 16065, 30549)
 
 mod:RegisterCombat("combat", 16063, 16064, 16065, 30549)
@@ -27,13 +27,15 @@ local specWarnMarkOnPlayer		= mod:NewSpecialWarning("SpecialWarningMarkOnPlayer"
 local specWarnVoidZone			= mod:NewSpecialWarningYou(28863, nil, nil, nil, 1, 2)
 local yellVoidZone				= mod:NewYell(28863)
 
-local timerLadyMark				= mod:NewNextTimer(16, 28833, nil, nil, nil, 3)
-local timerZeliekMark			= mod:NewNextTimer(16, 28835, nil, nil, nil, 3)
+-- Метки всех четверых в 0:20 и каждые 15 с; Метеор и Гнев небес — каждые 15 с, берсерк 10 мин
+local timerLadyMark				= mod:NewNextTimer(15, 28833, nil, nil, nil, 3)
+local timerZeliekMark			= mod:NewNextTimer(15, 28835, nil, nil, nil, 3)
 local timerBaronMark			= mod:NewNextTimer(15, 28834, nil, nil, nil, 3)
 local timerThaneMark			= mod:NewNextTimer(15, 28832, nil, nil, nil, 3)
 local timerMeteorCD				= mod:NewCDTimer(15, 57467, nil, nil, nil, 3)
+local enrageTimer				= mod:NewBerserkTimer(600)
 --local timerVoidZoneCD			= mod:NewCDTimer(12.9, 28863, nil, nil, nil, 3)-- 12.9-16
-local timerHolyWrathCD			= mod:NewCDTimer(13, 28883, nil, nil, nil, 3)
+local timerHolyWrathCD			= mod:NewCDTimer(15, 28883, nil, nil, nil, 3)
 local timerBoneBarrier			= mod:NewTargetTimer(20, 29061, nil, nil, nil, 5)
 
 mod:AddRangeFrameOption("12")
@@ -54,14 +56,16 @@ local function MeteorCast(self)
 	self:Schedule(15, MeteorCast, self)
 end
 
-function mod:OnCombatStart()
+function mod:OnCombatStart(delay)
 	self.vb.markCount = 0
-	timerLadyMark:Start()
-	timerZeliekMark:Start()
-	timerBaronMark:Start()
-	timerThaneMark:Start()
-	warnMarkSoon:Schedule(12)
-	timerMeteorCD:Start()
+	timerLadyMark:Start(20 - delay)
+	timerZeliekMark:Start(20 - delay)
+	timerBaronMark:Start(20 - delay)
+	timerThaneMark:Start(20 - delay)
+	warnMarkSoon:Schedule(17 - delay, 1)
+	timerMeteorCD:Start(10 - delay)
+	timerHolyWrathCD:Start(15 - delay)
+	enrageTimer:Start(-delay)
 	if self.Options.RangeFrame then
 		DBM.RangeCheck:Show(12)
 	end
@@ -83,17 +87,19 @@ end
 function mod:SPELL_CAST_SUCCESS(args)
 	local spellId = args.spellId
 	if args:IsSpellID(28832, 28833, 28834, 28835) and self:AntiSpam(5, spellId) then
-		self.vb.markCount = self.vb.markCount + 1
 		if spellId == 28833 then -- Lady Mark
-			timerLadyMark:Start(15)
+			timerLadyMark:Start()
 		elseif spellId == 28835 then -- Zeliek Mark
-			timerZeliekMark:Start(15)
+			timerZeliekMark:Start()
 		elseif spellId == 28834 then -- Baron Mark
 			timerBaronMark:Start()
 		elseif spellId == 28832 then -- Thane Mark
 			timerThaneMark:Start()
 		end
-		warnMarkSoon:Schedule(12)
+		if self:AntiSpam(5, "marks") then--одна волна меток от всех четверых
+			self.vb.markCount = self.vb.markCount + 1
+			warnMarkSoon:Schedule(12, self.vb.markCount + 1)
+		end
 	elseif args.spellId == 28863 then
 --		timerVoidZoneCD:Start()
 		if args:IsPlayer() then

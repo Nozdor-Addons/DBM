@@ -1,7 +1,7 @@
 local mod	= DBM:NewMod("Sapphiron", "DBM-Naxx", 5)
 local L		= mod:GetLocalizedStrings()
 
-mod:SetRevision("20220702103230")
+mod:SetRevision("20261209000000")
 mod:SetCreatureID(15989)
 
 mod:RegisterCombat("combat")
@@ -13,7 +13,7 @@ mod:RegisterEventsInCombat(
 	"SPELL_AURA_APPLIED 28522 55699 28547",
 	"CHAT_MSG_MONSTER_EMOTE",
 	"CHAT_MSG_RAID_BOSS_EMOTE",
-	"UNIT_HEALTH boss1"
+	"UNIT_HEALTH"
 )
 
 --TODO, verify SPELL_CAST_START on retail to switch to it over emote, same as classicc era was done
@@ -29,74 +29,64 @@ local specWarnBlizzard	= mod:NewSpecialWarningGTFO(28547, nil, nil, nil, 1, 8)
 local specWarnDeepBreath= mod:NewSpecialWarningSpell(28524, nil, nil, nil, 1, 2)
 local yellIceBlock		= mod:NewYell(28522)
 
+-- Взлет в 1:00, дальше через 60 с после приземления. Воздушная фаза: 2 глыбы в 10-ке, 3 в 25-ке,
+-- Ледяное дыхание через 8,5 с после эмоции «глубоко вдыхает», через 2 с после взрыва — снова на земле.
+-- Вытягивание жизни в 0:17 и каждые 24 с, воздушная фаза сдвигает его на 19,5 с. Ниже 11% не взлетает.
 local timerDrainLife	= mod:NewCDTimer(24, 28542, nil, nil, nil, 3, nil, DBM_COMMON_L.CURSE_ICON)
-local timerAirPhase		= mod:NewTimer(66, "TimerAir", "Interface\\AddOns\\DBM-Core\\textures\\CryptFiendUnBurrow.blp", nil, nil, 6)
-local timerLanding		= mod:NewTimer(28.5, "TimerLanding", "Interface\\AddOns\\DBM-Core\\textures\\CryptFiendBurrow.blp", nil, nil, 6)
-local timerIceBlast		= mod:NewCastTimer(8, 28524, nil, nil, nil, 2, DBM_COMMON_L.DEADLY_ICON)
+local timerAirPhase		= mod:NewTimer(60, "TimerAir", "Interface\\AddOns\\DBM-Core\\textures\\CryptFiendUnBurrow.blp", nil, nil, 6)
+local timerLanding		= mod:NewTimer(20, "TimerLanding", "Interface\\AddOns\\DBM-Core\\textures\\CryptFiendBurrow.blp", nil, nil, 6)
+local timerIceBlast		= mod:NewCastTimer(8.5, 28524, nil, nil, nil, 2, DBM_COMMON_L.DEADLY_ICON)
 
 local berserkTimer		= mod:NewBerserkTimer(900)
 
-local UnitAffectingCombat = UnitAffectingCombat
-local noTargetTime = 0
+local FLIGHT_FIRST, FLIGHT_REPEAT = 60, 60
+local BREATH_DELAY, BREATH_TO_GROUND = 8.5, 10.5
+local GROUND_DELAY = 19.5
+
 local warned_lowhp = false
 mod.vb.isFlying = false
 
 mod:AddRangeFrameOption("12")
 
-local function resetIsFlying(self)
-	self.vb.isFlying = false
-end
-
 local function Landing(self)
+	self.vb.isFlying = false
 	warnLanded:Show()
-	warnDrainLifeSoon:Schedule(5)
-	timerDrainLife:Start(10.5)
-	warnAirPhaseSoon:Schedule(56)
-	timerAirPhase:Start()
+	if warned_lowhp then return end
+	warnAirPhaseSoon:Schedule(FLIGHT_REPEAT - 10)
+	timerAirPhase:Start(FLIGHT_REPEAT)
 	if self.Options.RangeFrame then
 		DBM.RangeCheck:Hide()
-		self:Schedule(65, DBM.RangeCheck.Show, DBM.RangeCheck, 12)
+		self:Schedule(FLIGHT_REPEAT - 3, DBM.RangeCheck.Show, DBM.RangeCheck, 12)
+	end
+end
+
+local function AirPhase(self)
+	if self.vb.isFlying then return end
+	self.vb.isFlying = true
+	timerAirPhase:Cancel()
+	warnAirPhaseSoon:Cancel()
+	warnAirPhaseNow:Show()
+	timerLanding:Start()
+	-- наземные способности ждут конца воздушной фазы
+	local drainLeft = timerDrainLife:GetRemaining()
+	if drainLeft and drainLeft > 0 then
+		warnDrainLifeSoon:Cancel()
+		timerDrainLife:Start(drainLeft + GROUND_DELAY)
+		warnDrainLifeSoon:Schedule(drainLeft + GROUND_DELAY - 5)
 	end
 end
 
 function mod:OnCombatStart(delay)
-	noTargetTime = 0
 	warned_lowhp = false
 	self.vb.isFlying = false
-	warnDrainLifeSoon:Schedule(6.5 - delay)
-	timerDrainLife:Start(12 - delay)
-	warnAirPhaseSoon:Schedule(38.5 - delay)
-	timerAirPhase:Start(48.5 - delay)
+	warnDrainLifeSoon:Schedule(12 - delay)
+	timerDrainLife:Start(17 - delay)
+	warnAirPhaseSoon:Schedule(FLIGHT_FIRST - 10 - delay)
+	timerAirPhase:Start(FLIGHT_FIRST - delay)
 	berserkTimer:Start(-delay)
 	if self.Options.RangeFrame then
-		self:Schedule(46 - delay, DBM.RangeCheck.Show, DBM.RangeCheck, 12)
+		self:Schedule(FLIGHT_FIRST - 3 - delay, DBM.RangeCheck.Show, DBM.RangeCheck, 12)
 	end
-	self:RegisterOnUpdateHandler(function(self, elapsed)
-		if not self:IsInCombat() then return end
-		local foundBoss, target
-		for uId in DBM:GetGroupMembers() do
-			local unitID = uId.."target"
-			if self:GetUnitCreatureId(unitID) == 15989 and UnitAffectingCombat(unitID) then
-				target = DBM:GetUnitFullName(unitID.."target")
-				foundBoss = true
-				break
-			end
-		end
-		if foundBoss and not target then
-			noTargetTime = noTargetTime + elapsed
-		elseif foundBoss then
-			noTargetTime = 0
-		end
-		if noTargetTime > 0.5 and not self.vb.isFlying then
-			noTargetTime = 0
-			self.vb.isFlying = true
-			self:Schedule(60, resetIsFlying, self)
-			timerDrainLife:Cancel()
-			timerAirPhase:Cancel()
-			warnAirPhaseNow:Show()
-			timerLanding:Start()
-		end
-	end, 0.2)
 end
 
 function mod:OnCombatEnd()
@@ -132,7 +122,7 @@ end
 function mod:SPELL_CAST_SUCCESS(args)
 	if args:IsSpellID(28542, 55665) then -- Life Drain
 		warnDrainLifeNow:Show()
-		warnDrainLifeSoon:Schedule(18.5)
+		warnDrainLifeSoon:Schedule(19)
 		timerDrainLife:Start()
 	end
 end
@@ -140,24 +130,37 @@ end
 function mod:CHAT_MSG_MONSTER_EMOTE(msg)
 	if msg == L.EmoteBreath or msg:find(L.EmoteBreath) then
 		self:SendSync("DeepBreath")
+	elseif msg == L.EmoteAir or msg:find(L.EmoteAir) then
+		self:SendSync("AirPhase")
+	elseif msg == L.EmoteGround or msg:find(L.EmoteGround) then
+		self:SendSync("Landed")
 	end
 end
 mod.CHAT_MSG_RAID_BOSS_EMOTE = mod.CHAT_MSG_MONSTER_EMOTE -- used to be a normal emote
 
 function mod:UNIT_HEALTH(uId)
-	if not warned_lowhp and self:GetUnitCreatureId(uId) == 15989 and UnitHealth(uId) / UnitHealthMax(uId) < 0.1 then
+	if not warned_lowhp and self:GetUnitCreatureId(uId) == 15989 and UnitHealth(uId) / UnitHealthMax(uId) < 0.11 then
 		warned_lowhp = true
 		specWarnLowHP:Show()
 		timerAirPhase:Cancel()
+		warnAirPhaseSoon:Cancel()
 	end
 end
 
 function mod:OnSync(event)
-	if event == "DeepBreath" then
+	if event == "AirPhase" then
+		AirPhase(self)
+	elseif event == "DeepBreath" and self:AntiSpam(10, 1) then
+		AirPhase(self)
 		timerIceBlast:Start()
-		timerLanding:Update(14)
-		self:Schedule(14.5, Landing, self)
+		timerLanding:Update(20 - BREATH_TO_GROUND, 20)
+		self:Unschedule(Landing)
+		self:Schedule(BREATH_TO_GROUND, Landing, self)
 		specWarnDeepBreath:Show()
 		specWarnDeepBreath:Play("findshelter")
+	elseif event == "Landed" and self.vb.isFlying then
+		self:Unschedule(Landing)
+		timerLanding:Stop()
+		Landing(self)
 	end
 end
