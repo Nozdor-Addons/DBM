@@ -1,7 +1,7 @@
 local mod	= DBM:NewMod("Gothik", "DBM-Naxx", 4)
 local L		= mod:GetLocalizedStrings()
 
-mod:SetRevision("20261209000000")
+mod:SetRevision("20261216000000")
 mod:SetCreatureID(16060)
 
 mod:RegisterCombat("combat")
@@ -12,8 +12,8 @@ mod:RegisterEventsInCombat(
 	"UNIT_HEALTH"
 )
 
--- Шесть волн: 0:10, 0:22, 0:34, 0:46, 0:58, 1:10. Готик спускается, когда перебиты все волны
--- (с призраками) или в 1:30. После спуска переносится между половинами каждые 15 с,
+-- Четыре волны: 0:08, 0:19, 0:30, 0:41. Готик спускается, когда перебиты все волны
+-- (с призраками) или в 0:55. После спуска переносится между половинами каждые 15 с,
 -- на 30% открываются центральные ворота и переносы прекращаются.
 local warnWaveNow		= mod:NewAnnounce("WarningWaveSpawned", 3, nil, false)
 local warnWaveSoon		= mod:NewAnnounce("WarningWaveSoon", 2)
@@ -23,28 +23,24 @@ local warnPhase2		= mod:NewPhaseAnnounce(2, 3)
 local warnTeleport		= mod:NewAnnounce("WarningTeleport", 2, 46573)
 local warnGateOpen		= mod:NewAnnounce("WarningGateOpen", 3, 9484)
 
-local timerPhase2		= mod:NewTimer(90, "TimerPhase2", 27082, nil, nil, 6)
-local timerWave			= mod:NewTimer(12, "TimerWave", 5502, nil, nil, 1)
+local timerPhase2		= mod:NewTimer(55, "TimerPhase2", 27082, nil, nil, 6)
+local timerWave			= mod:NewTimer(11, "TimerWave", 5502, nil, nil, 1)
 local timerTeleport		= mod:NewTimer(15, "TimerTeleport", 46573, nil, nil, 6)
 
 mod.vb.wave = 0
 mod.vb.gateOpen = false
 
 local wavesNormal = {
-	{2, L.Trainee, timer = 12},
-	{2, L.Trainee, 1, L.Knight, timer = 12},
-	{2, L.Trainee, 1, L.Knight, timer = 12},
-	{2, L.Trainee, 1, L.Rider, timer = 12},
-	{1, L.Knight, 1, L.Rider, timer = 12},
+	{2, L.Trainee, timer = 11},
+	{2, L.Trainee, 1, L.Knight, timer = 11},
+	{2, L.Trainee, 1, L.Rider, timer = 11},
 	{2, L.Trainee, 1, L.Knight, 1, L.Rider},
 }
 
 local wavesHeroic = {
-	{3, L.Trainee, timer = 12},
-	{3, L.Trainee, 2, L.Knight, timer = 12},
-	{3, L.Trainee, 2, L.Knight, timer = 12},
-	{3, L.Trainee, 1, L.Rider, timer = 12},
-	{2, L.Knight, 1, L.Rider, timer = 12},
+	{3, L.Trainee, timer = 11},
+	{3, L.Trainee, 2, L.Knight, timer = 11},
+	{3, L.Trainee, 1, L.Rider, timer = 11},
 	{3, L.Trainee, 2, L.Knight, 1, L.Rider},
 }
 
@@ -81,10 +77,10 @@ function mod:OnCombatStart(delay)
 	end
 	self.vb.wave = 0
 	self.vb.gateOpen = false
-	timerPhase2:Start(90 - delay)
-	timerWave:Start(10 - delay, 1)
-	warnWaveSoon:Schedule(7 - delay, 1, getWaveString(1))
-	self:Schedule(10 - delay, NextWave, self)
+	timerPhase2:Start(55 - delay)
+	timerWave:Start(8 - delay, 1)
+	warnWaveSoon:Schedule(5 - delay, 1, getWaveString(1))
+	self:Schedule(8 - delay, NextWave, self)
 end
 
 function mod:OnTimerRecovery()
@@ -98,7 +94,7 @@ end
 function mod:SPELL_CAST_SUCCESS(args)
 	if args:IsSpellID(28025, 28026) and args:GetSrcCreatureID() == 16060 then
 		if self.vb.phase == 1 then
-			-- спуск: все волны перебиты раньше 1:30 или вышло время
+			-- спуск: все волны перебиты раньше 0:55 или вышло время
 			self:SetStage(2)
 			self:Unschedule(NextWave)
 			warnWaveSoon:Cancel()
