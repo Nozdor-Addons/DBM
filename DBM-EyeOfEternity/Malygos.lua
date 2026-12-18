@@ -1,7 +1,7 @@
 local mod	= DBM:NewMod("Malygos", "DBM-EyeOfEternity")
 local L		= mod:GetLocalizedStrings()
 
-mod:SetRevision("20220518110528")
+mod:SetRevision("20261216000000")
 mod:SetCreatureID(28859)
 
 mod:RegisterCombat("yell", L.YellPull)
@@ -46,7 +46,7 @@ local timerVortex				= mod:NewCastTimer(11, 56105, nil, nil, nil, 5, nil, DBM_CO
 local timerVortexCD				= mod:NewNextTimer(60, 56105, nil, nil, nil, 2)
 local timerBreath				= mod:NewBuffActiveTimer(8, 56505, nil, nil, nil, 5) --lasts 5 seconds plus 3 sec cast.
 local timerBreathCD				= mod:NewCDTimer(59, 56505, nil, nil, nil, 2)
-local timerStaticFieldCD		= mod:NewCDTimer(12.5, 57430, nil, nil, nil, 3) --High 15-25 second variation
+local timerStaticFieldCD		= mod:NewCDTimer(25, 57430, nil, nil, nil, 3)
 --local timerAchieve      		= mod:NewAchievementTimer(360, "И ты не вечен")
 local timerIntermission 		= mod:NewPhaseTimer(22)
 --local timerAttackable 			= mod:NewTimer(24, "Malygos Wipes Debuffs") -- Not enough info nor locales on the code from previous contributor to know what this is intended for. Disabled for now
