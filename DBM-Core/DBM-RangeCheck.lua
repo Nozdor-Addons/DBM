@@ -489,6 +489,7 @@ for k, v in pairs(RAID_CLASS_COLORS) do
 	vertexColors[k] = { v.r, v.g, v.b }
 end
 vertexColors.DEMONHUNTER = vertexColors.DEMONHUNTER or { 0.64, 0.19, 0.79 }
+vertexColors.MONK = vertexColors.MONK or { 0, 1, 0.59 }
 ---------------------
 --  Dropdown Menu  --
 ---------------------

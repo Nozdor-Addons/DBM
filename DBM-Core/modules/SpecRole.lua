@@ -228,6 +228,45 @@ local specRoleTable = {
 		["MeleeDps"] = true,
 		["Physical"] = true,
 	},
+	[268] = {	--Brewmaster Monk
+		["Tank"] = true,
+		["Melee"] = true,
+		["Physical"] = true,
+		["RemovePoison"] = true,--Detox
+		["RemoveDisease"] = true,--Detox
+		["RemoveMagic"] = true,--Detox
+		["HasInterrupt"] = true,
+	},
+	[270] = {	--Mistweaver Monk
+		["Healer"] = true,
+		["ManaUser"] = true,
+		["Ranged"] = true,
+		["SpellCaster"] = true,
+		["RaidCooldown"] = true,--Revival
+		["TargetedCooldown"] = true,--Life Cocoon
+		["RemovePoison"] = true,--Detox
+		["RemoveDisease"] = true,--Detox
+		["RemoveMagic"] = true,--Detox
+		["HasInterrupt"] = true,
+	},
+	[269] = {	--Windwalker Monk
+		["Dps"] = true,
+		["Melee"] = true,
+		["MeleeDps"] = true,
+		["Physical"] = true,
+		["RemovePoison"] = true,--Detox
+		["RemoveDisease"] = true,--Detox
+		["RemoveMagic"] = true,--Detox
+		["HasInterrupt"] = true,
+	},
+	[1450] = {	--Initial Monk. Treated as hybrid
+		["Healer"] = true,
+		["Tank"] = true,
+		["Dps"] = true,
+		["Melee"] = true,
+		["MeleeDps"] = true,
+		["Physical"] = true,
+	},
 	[253] = {	--Beastmaster Hunter
 		["Dps"] = true,
 		["Ranged"] = true,

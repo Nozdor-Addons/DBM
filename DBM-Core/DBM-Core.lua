@@ -6036,6 +6036,7 @@ do
 		["PALADIN"] = { 65, 66, 70 },
 		["DEATHKNIGHT"] = { 250, 251, 252 },
 		["DEMONHUNTER"] = { 577, 581, 1480 },
+		["MONK"] = { 268, 270, 269 }, -- NOZDOR tree order: Brewmaster, Mistweaver, Windwalker
 		["DRUID"] = { 102, 103, 104, 105 },
 		["HUNTER"] = { 253, 254, 255 },
 		["SHAMAN"] = { 262, 263, 264 }
@@ -6149,6 +6150,7 @@ do
 		["DRUID"] = 1447,
 		["DEATHKNIGHT"] = 1455,
 		["DEMONHUNTER"] = 1456,
+		["MONK"] = 1450,
 		["HUNTER"] = 1448,
 		["PRIEST"] = 1452,
 		["ROGUE"] = 1453,
